@@ -11,7 +11,7 @@
     <!-- Font Awesome untuk Ikon -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- Google Fonts: Times New Roman fallback & Inter untuk UI pendukung -->
+    <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Libre+Baskerville:wght@700&display=swap" rel="stylesheet">
 
     <!-- SheetJS (XLSX) untuk Import & Export Excel -->
@@ -33,7 +33,6 @@
             letter-spacing: 0.03em;
         }
 
-        /* Tabel Utama Verifikasi */
         .qa-table {
             width: 100%;
             border-collapse: collapse;
@@ -50,7 +49,6 @@
             overflow-wrap: break-word;
         }
 
-        /* Warna Persis Sesuai Referensi */
         .bg-label-green {
             background-color: #92D050;
             color: #000000;
@@ -80,7 +78,6 @@
             color: #4B5563;
         }
 
-        /* Animasi kilat saat hasil scan masuk */
         @keyframes pulseFlash {
             0% { transform: scale(0.98); opacity: 0.8; }
             50% { transform: scale(1.01); opacity: 1; }
@@ -90,7 +87,6 @@
             animation: pulseFlash 0.25s ease-out;
         }
 
-        /* Penyesuaian viewport scanner kamera */
         #qr-reader {
             width: 100% !important;
             border: none !important;
@@ -109,19 +105,17 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-8">
 
-    <!-- Container Utama Responsif -->
     <main class="w-full max-w-2xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6">
         
-        <!-- Bar Navigasi Atas Ringkas (Status DB, Sync GAS & Tombol Aksi Cepat) -->
+        <!-- Bar Navigasi Atas -->
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3 bg-white px-3 py-2 rounded-xl shadow-sm border border-gray-200">
             <div class="flex items-center gap-2 text-xs sm:text-sm">
-                <span id="dbSourceDot" class="inline-flex items-center justify-center w-2.5 h-2.5 rounded-full bg-emerald-500" title="Status Koneksi Database"></span>
+                <span id="dbSourceDot" class="inline-flex items-center justify-center w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                 <span class="font-semibold text-gray-700">DB:</span>
                 <span id="dbCountBadge" class="bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded-md">0 Produk</span>
                 <span id="dbSourceLabel" class="hidden sm:inline text-[11px] font-semibold text-gray-400">(Lokal)</span>
             </div>
             <div class="flex items-center gap-1.5">
-                <!-- Tombol Sync Cepat Google Apps Script -->
                 <button id="quickSyncGasBtn" onclick="syncFromGoogleAppsScript(true)" class="hidden text-xs sm:text-sm bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold px-2.5 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5" title="Tarik data terbaru dari Google Sheets">
                     <i id="quickSyncIcon" class="fa-solid fa-arrows-rotate"></i>
                     <span class="hidden sm:inline">Sync</span>
@@ -138,22 +132,18 @@
             </div>
         </div>
 
-        <!-- AREA KERTAS / LEMBAR KERJA VERIFIKASI -->
+        <!-- Lembar Kerja Verifikasi -->
         <section class="bg-white p-3 sm:p-5 rounded-2xl shadow-md border border-gray-200">
-            
-            <!-- 1. Judul Besar di Atas -->
             <h1 class="title-serif text-center text-2xl sm:text-4xl font-bold text-black tracking-wide uppercase mb-1 select-none">
                 VERIFIKASI BARCODE
             </h1>
 
-            <!-- Sub-Header MASTER (Kiri) dan CEK (Kanan) -->
             <div class="grid grid-cols-12 text-center font-serif text-xs sm:text-base font-bold text-black mb-0.5 select-none">
                 <div class="col-span-3 sm:col-span-2"></div>
                 <div class="col-span-4 sm:col-span-5 tracking-wider">MASTER</div>
                 <div class="col-span-5 sm:col-span-5 tracking-wider">CEK</div>
             </div>
 
-            <!-- 2. Struktur Tabel Utama -->
             <table class="qa-table text-xs sm:text-base">
                 <colgroup>
                     <col class="w-[24%] sm:w-[18%]">
@@ -161,12 +151,11 @@
                     <col class="w-[38%] sm:w-[41%]">
                 </colgroup>
                 <tbody>
-                    <!-- BARIS 1: HEADER PRODUK -->
                     <tr>
                         <td class="bg-label-green text-left pl-2 sm:pl-3 text-xs sm:text-base tracking-tight">
                             PRODUK
                         </td>
-                        <td colspan="2" onclick="openProductPicker()" class="bg-product-gold text-center cursor-pointer hover:brightness-95 active:brightness-90 transition relative group py-2.5 px-2" title="Ketuk untuk memilih atau mencari nama produk">
+                        <td colspan="2" onclick="openProductPicker()" class="bg-product-gold text-center cursor-pointer hover:brightness-95 active:brightness-90 transition relative group py-2.5 px-2">
                             <div class="flex items-center justify-center gap-2">
                                 <span id="activeProductName" class="text-sm sm:text-lg font-extrabold tracking-tight">CKH 2x400</span>
                                 <span class="inline-flex items-center justify-center bg-black/15 group-hover:bg-black/25 text-black rounded-md px-1.5 py-0.5 text-[10px] sm:text-xs font-bold">
@@ -176,33 +165,24 @@
                         </td>
                     </tr>
 
-                    <!-- BARIS 2: QR 1 -->
                     <tr>
-                        <td class="bg-label-green text-left pl-2 sm:pl-3">
-                            QR 1
-                        </td>
+                        <td class="bg-label-green text-left pl-2 sm:pl-3">QR 1</td>
                         <td id="masterQr1" class="bg-white text-center text-black font-medium text-[11px] sm:text-sm leading-snug">
                             CHIL KID PHP 2X400G IDN
                         </td>
                         <td id="cellCekQr1" class="bg-pending-cell text-center p-1.5 transition-colors duration-200"></td>
                     </tr>
 
-                    <!-- BARIS 3: QR 2 -->
                     <tr>
-                        <td class="bg-label-green text-left pl-2 sm:pl-3">
-                            QR 2
-                        </td>
+                        <td class="bg-label-green text-left pl-2 sm:pl-3">QR 2</td>
                         <td id="masterQr2" class="bg-white text-center text-black font-medium text-[11px] sm:text-sm leading-snug break-all">
                             (90)MD272876011000015
                         </td>
                         <td id="cellCekQr2" class="bg-pending-cell text-center p-1.5 transition-colors duration-200"></td>
                     </tr>
 
-                    <!-- BARIS 4: BARCODE -->
                     <tr>
-                        <td class="bg-label-green text-left pl-2 sm:pl-3">
-                            BARCODE
-                        </td>
+                        <td class="bg-label-green text-left pl-2 sm:pl-3">BARCODE</td>
                         <td id="masterBarcode" class="bg-white text-center text-black font-medium text-[11px] sm:text-sm leading-snug break-all">
                             8992802071024
                         </td>
@@ -211,7 +191,6 @@
                 </tbody>
             </table>
 
-            <!-- 3. Catatan Bawah & Badge Status Keseluruhan -->
             <div class="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <p class="title-serif font-bold text-xs sm:text-sm text-black tracking-wide">
                     *NOTE : CARI NAMA PRODUK
@@ -224,10 +203,8 @@
             </div>
         </section>
 
-        <!-- PANEL KONTROL CEPAT DI HP -->
+        <!-- Panel Kontrol Cepat -->
         <section class="mt-4 space-y-3">
-            
-            <!-- Kotak Pencarian / Pemilihan Produk Langsung -->
             <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-200">
                 <label for="quickSearchInput" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
                     <i class="fa-solid fa-box-open text-amber-500 mr-1"></i> Cari & Pilih Nama Produk (Database)
@@ -247,12 +224,10 @@
                         Daftar <i class="fa-solid fa-chevron-down ml-0.5"></i>
                     </button>
 
-                    <!-- Dropdown Hasil Pencarian Cepat -->
                     <div id="quickDropdownList" class="hidden absolute left-0 right-0 mt-1.5 max-h-60 overflow-y-auto bg-white border-2 border-gray-300 rounded-xl shadow-xl z-30 divide-y divide-gray-100"></div>
                 </div>
             </div>
 
-            <!-- Tombol Aksi Utama: Auto Scan Kamera & Reset -->
             <div class="grid grid-cols-12 gap-2.5">
                 <button onclick="startScanner('AUTO')" class="col-span-8 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold py-3.5 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm sm:text-base">
                     <i class="fa-solid fa-camera text-lg"></i>
@@ -264,7 +239,6 @@
                 </button>
             </div>
 
-            <!-- Input Manual / Bluetooth Barcode Gun -->
             <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-200">
                 <div class="flex items-center justify-between mb-1.5">
                     <label for="manualBarcodeInput" class="text-xs font-bold uppercase tracking-wider text-gray-600">
@@ -284,13 +258,10 @@
                     </button>
                 </form>
             </div>
-
         </section>
     </main>
 
-    <!-- ===================================================================== -->
-    <!-- MODAL 1: PILIH PRODUK                                                 -->
-    <!-- ===================================================================== -->
+    <!-- MODAL 1: PILIH PRODUK -->
     <div id="productPickerModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[88vh] flex flex-col overflow-hidden">
             <div class="px-4 py-3.5 bg-[#FFC000] flex items-center justify-between border-b-2 border-black">
@@ -319,9 +290,7 @@
         </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- MODAL 2: PEMINDAI KAMERA HP (HTML5-QRCODE)                            -->
-    <!-- ===================================================================== -->
+    <!-- MODAL 2: PEMINDAI KAMERA HP -->
     <div id="scannerModal" class="fixed inset-0 bg-black/85 z-50 hidden flex flex-col items-center justify-center p-3 sm:p-5">
         <div class="bg-white w-full max-w-md rounded-2xl overflow-hidden shadow-2xl">
             <div class="px-4 py-3 bg-gray-900 text-white flex items-center justify-between">
@@ -359,9 +328,7 @@
         </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- MODAL 3: MANAJEMEN DATABASE (GOOGLE APPS SCRIPT & EXCEL)              -->
-    <!-- ===================================================================== -->
+    <!-- MODAL 3: MANAJEMEN DATABASE -->
     <div id="databaseModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white w-full max-w-xl rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
             <div class="px-4 py-3.5 bg-emerald-700 text-white flex items-center justify-between">
@@ -374,13 +341,11 @@
             </div>
 
             <div class="p-4 overflow-y-auto space-y-4 text-sm">
-                
-                <!-- BAGIAN A: INTEGRASI GOOGLE APPS SCRIPT (GOOGLE SHEETS) -->
                 <div class="border-2 border-blue-300 bg-blue-50/70 rounded-xl p-3.5 space-y-2.5">
                     <div class="flex items-center justify-between">
                         <span class="font-extrabold text-blue-900 text-xs sm:text-sm flex items-center gap-1.5">
                             <i class="fa-brands fa-google-drive text-blue-600 text-base"></i>
-                            Database Online (Google Apps Script)
+                            Database & Riwayat (Google Apps Script)
                         </span>
                         <span id="gasStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-700">
                             Belum Terhubung
@@ -388,14 +353,14 @@
                     </div>
 
                     <p class="text-[11px] text-gray-600 leading-relaxed">
-                        Tempel URL <b>Web App Google Apps Script</b> (berakhiran <code>/exec</code>) untuk menarik data dari sheet <b>Database_Produk</b> & mengirim riwayat ke sheet <b>Log_Verifikasi</b>.
+                        Tempel URL <b>Web App Google Apps Script</b> (<code>/exec</code>) untuk sinkronisasi produk (<b>Database_Produk</b>) dan menyimpan riwayat ke <b>Log_Verifikasi</b>.
                     </p>
 
                     <div class="flex gap-1.5">
                         <input 
                             type="url" 
                             id="gasUrlInput" 
-                            placeholder="https://script.google.com/macros/s/AKfycbyo1OuOE3Ca8-T6H6w8iqJvSx7W0_Yz7tFlt-b3YN7HDyVYTZwyzf3fq4aXztR4ross/exec" 
+                            placeholder="https://script.google.com/macros/s/.../exec" 
                             class="flex-1 px-3 py-2 text-xs bg-white border border-blue-300 focus:border-blue-600 rounded-lg outline-none font-mono"
                         >
                         <button onclick="saveGasUrlAndSync()" class="bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold px-3.5 py-2 rounded-lg text-xs transition shrink-0 shadow-xs">
@@ -403,22 +368,20 @@
                         </button>
                     </div>
 
-                    <!-- Opsi Sinkronisasi Otomatis -->
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-blue-200/70 text-[11px] text-gray-700">
                         <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
                             <input type="checkbox" id="gasAutoSyncCheck" onchange="saveGasPreferences()" class="rounded text-blue-600 focus:ring-0">
-                            <span>Auto-tarik DB saat aplikasi dibuka</span>
+                            <span>Auto-sync saat aplikasi dibuka</span>
                         </label>
                         <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
                             <input type="checkbox" id="gasAutoLogCheck" onchange="saveGasPreferences()" class="rounded text-blue-600 focus:ring-0">
-                            <span>Auto-kirim hasil PASS ke Sheets</span>
+                            <span>Auto-kirim riwayat ke Sheets</span>
                         </label>
                     </div>
 
                     <div id="gasLastSyncText" class="text-[10px] text-blue-700 font-medium hidden"></div>
                 </div>
 
-                <!-- BAGIAN B: UPLOAD EXCEL LOKAL (.XLSX / .CSV) -->
                 <div class="border border-dashed border-emerald-400 bg-emerald-50/50 rounded-xl p-3.5 text-center">
                     <p class="font-bold text-gray-800 text-xs sm:text-sm mb-1">
                         <i class="fa-solid fa-file-excel text-emerald-600 mr-1"></i> Atau Unggah File Excel Offline (.xlsx, .xls, .csv)
@@ -443,7 +406,6 @@
                     </div>
                 </div>
 
-                <!-- BAGIAN C: PRATINJAU ISI DATABASE SAAT INI -->
                 <div>
                     <div class="flex items-center justify-between mb-2">
                         <h3 class="font-bold text-gray-700 text-xs uppercase tracking-wider">Isi Database Tersimpan (<span id="modalDbCount">0</span> Item)</h3>
@@ -467,14 +429,12 @@
         </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- MODAL 4: RIWAYAT VERIFIKASI & EXPORT LAPORAN EXCEL                    -->
-    <!-- ===================================================================== -->
+    <!-- MODAL 4: RIWAYAT VERIFIKASI -->
     <div id="historyModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white w-full max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
             <div class="px-4 py-3.5 bg-slate-800 text-white flex items-center justify-between">
                 <h2 class="font-bold text-base sm:text-lg flex items-center gap-2">
-                    <i class="fa-solid fa-clipboard-check"></i> Riwayat Hasil Verifikasi
+                    <i class="fa-solid fa-clipboard-check"></i> Riwayat Verifikasi
                 </h2>
                 <button onclick="closeHistoryModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center">
                     <i class="fa-solid fa-xmark"></i>
@@ -482,10 +442,23 @@
             </div>
 
             <div class="p-4 flex-1 overflow-y-auto space-y-3">
+                <div id="historySheetsBanner" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs bg-slate-100 text-slate-700 border border-slate-200">
+                    <span id="historySheetsStatusText" class="font-semibold flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-info text-slate-500"></i>
+                        <span>Riwayat tersimpan lokal di HP</span>
+                    </span>
+                </div>
+
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <button onclick="exportHistoryToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5">
-                        <i class="fa-solid fa-file-export"></i> Export Laporan Excel (.xlsx)
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="syncHistorySheetsBtn" onclick="syncHistoryFromSheets(true)" class="hidden bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5">
+                            <i id="syncHistoryIcon" class="fa-solid fa-cloud-arrow-down"></i>
+                            <span>Sync Sheets</span>
+                        </button>
+                        <button onclick="exportHistoryToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-export"></i> Export Excel (.xlsx)
+                        </button>
+                    </div>
                     <button onclick="clearHistory()" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold text-xs px-3 py-2 rounded-xl">
                         <i class="fa-solid fa-trash-can mr-1"></i> Hapus Riwayat
                     </button>
@@ -496,17 +469,13 @@
         </div>
     </div>
 
-    <!-- TOAST NOTIFIKASI RINGKAS -->
+    <!-- TOAST NOTIFIKASI -->
     <div id="toastNotification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl shadow-lg text-white text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-300">
         <i id="toastIcon" class="fa-solid fa-circle-check"></i>
         <span id="toastMessage">Pesan notifikasi</span>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- LOGIKA JAVASCRIPT APLIKASI                                            -->
-    <!-- ===================================================================== -->
     <script>
-        // 1. DATA DEFAULT BAWAAN
         const DEFAULT_PRODUCTS = [
             {
                 produk: "CKH 2x400",
@@ -525,25 +494,12 @@
                 qr1: "MORINAGA BMT 400G IDN",
                 qr2: "(90)MD272876013000039",
                 barcode: "8992802011013"
-            },
-            {
-                produk: "CHIL MIL 400G",
-                qr1: "MORINAGA CHIL MIL 400G IDN",
-                qr2: "(90)MD272876014000046",
-                barcode: "8992802021012"
-            },
-            {
-                produk: "CHIL SCHOOL 800G",
-                qr1: "CHIL SCHOOL VANILLA 800G IDN",
-                qr2: "(90)MD272876015000053",
-                barcode: "8992802031059"
             }
         ];
 
-        // Opsional: Tempel URL Web App GAS default di sini jika ingin langsung tertanam tanpa input manual
-        const DEFAULT_GAS_WEB_APP_URL = "";
+        // Masukkan URL Web App Google Apps Script (/exec) di sini jika ingin langsung aktif
+        const DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyo1OuOE3Ca8-T6H6w8iqJvSx7W0_Yz7tFlt-b3YN7HDyVYTZwyzf3fq4aXztR4ross/exec";
 
-        // Kunci Penyimpanan LocalStorage
         const STORAGE_KEY_DB = "qa_barcode_database_v1";
         const STORAGE_KEY_ACTIVE = "qa_barcode_active_product_v1";
         const STORAGE_KEY_HISTORY = "qa_barcode_history_v1";
@@ -553,19 +509,16 @@
         const STORAGE_KEY_GAS_LASTSYNC = "qa_barcode_gas_lastsync_v1";
         const STORAGE_KEY_DB_SOURCE = "qa_barcode_db_source_v1";
 
-        // State Aplikasi
         let productDatabase = [];
         let activeProduct = null;
         let checkState = { qr1: "", qr2: "", barcode: "" };
         let verificationHistory = [];
         let loggedCurrentSession = false;
 
-        // State Google Apps Script
         let gasWebAppUrl = "";
         let gasAutoSync = true;
         let gasAutoLog = true;
 
-        // State Scanner Kamera
         let html5QrCode = null;
         let currentScanTarget = "AUTO";
         let isScannerRunning = false;
@@ -573,9 +526,6 @@
         let lastScanTimestamp = 0;
         let torchOn = false;
 
-        // =====================================================================
-        // INISIALISASI SAAT HALAMAN DIMUAT
-        // =====================================================================
         window.addEventListener("DOMContentLoaded", () => {
             loadGasSettings();
             loadDatabaseFromStorage();
@@ -583,9 +533,9 @@
             renderMainTable();
             updateDatabaseBadges();
 
-            // Jika URL GAS sudah tersimpan & Auto-Sync aktif, tarik pembaruan database di latar belakang
             if (gasWebAppUrl && gasAutoSync) {
                 syncFromGoogleAppsScript(false);
+                flushPendingLogsToSheets();
             }
 
             document.addEventListener("click", (e) => {
@@ -614,21 +564,33 @@
 
         function updateGasUiIndicators() {
             const quickSyncBtn = document.getElementById("quickSyncGasBtn");
+            const syncHistoryBtn = document.getElementById("syncHistorySheetsBtn");
             const statusBadge = document.getElementById("gasStatusBadge");
             const lastSyncText = document.getElementById("gasLastSyncText");
             const sourceDot = document.getElementById("dbSourceDot");
             const sourceLabel = document.getElementById("dbSourceLabel");
+            const historyBanner = document.getElementById("historySheetsBanner");
+            const historyStatusText = document.getElementById("historySheetsStatusText");
+
             const currentSource = localStorage.getItem(STORAGE_KEY_DB_SOURCE) || "Lokal";
             const lastSync = localStorage.getItem(STORAGE_KEY_GAS_LASTSYNC);
 
             if (gasWebAppUrl) {
                 quickSyncBtn.classList.remove("hidden");
+                syncHistoryBtn.classList.remove("hidden");
                 statusBadge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-300";
                 statusBadge.textContent = "Terhubung GAS";
+
+                historyBanner.className = "flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs bg-blue-50 text-blue-900 border border-blue-200";
+                historyStatusText.innerHTML = `<i class="fa-solid fa-cloud-check text-blue-600"></i> <span>Riwayat terhubung ke Google Sheets (<b>Log_Verifikasi</b>)</span>`;
             } else {
                 quickSyncBtn.classList.add("hidden");
+                syncHistoryBtn.classList.add("hidden");
                 statusBadge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-700";
                 statusBadge.textContent = "Belum Terhubung";
+
+                historyBanner.className = "flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs bg-slate-100 text-slate-700 border border-slate-200";
+                historyStatusText.innerHTML = `<i class="fa-solid fa-circle-info text-slate-500"></i> <span>Riwayat tersimpan lokal di HP</span>`;
             }
 
             if (currentSource === "GAS") {
@@ -675,11 +637,9 @@
             saveGasPreferences();
             updateGasUiIndicators();
             syncFromGoogleAppsScript(true);
+            syncHistoryFromSheets(false);
         }
 
-        // =====================================================================
-        // SINKRONISASI DATABASE DARI GOOGLE APPS SCRIPT (GET)
-        // =====================================================================
         async function syncFromGoogleAppsScript(showNotification = true) {
             if (!gasWebAppUrl) {
                 if (showNotification) showToast("URL Google Apps Script belum diatur!", "error");
@@ -690,13 +650,9 @@
             if (syncIcon) syncIcon.classList.add("fa-spin");
 
             try {
-                // Tambahkan parameter timestamp agar tidak terkena cache browser
-                const fetchUrl = gasWebAppUrl + (gasWebAppUrl.includes("?") ? "&" : "?") + "t=" + Date.now();
+                const fetchUrl = gasWebAppUrl + (gasWebAppUrl.includes("?") ? "&" : "?") + "type=products&t=" + Date.now();
                 const response = await fetch(fetchUrl, { method: "GET" });
-                
-                if (!response.ok) {
-                    throw new Error(`HTTP Error ${response.status}`);
-                }
+                if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
 
                 const result = await response.json();
                 if (result.status !== "success" || !Array.isArray(result.data)) {
@@ -704,7 +660,7 @@
                 }
 
                 if (result.data.length === 0) {
-                    if (showNotification) showToast("Sheet Database_Produk di Google Sheets masih kosong!", "error");
+                    if (showNotification) showToast("Sheet Database_Produk kosong!", "error");
                     return;
                 }
 
@@ -724,7 +680,6 @@
                 });
                 localStorage.setItem(STORAGE_KEY_GAS_LASTSYNC, nowStr);
 
-                // Pertahankan produk aktif jika masih ada di database baru, jika tidak pilih item pertama
                 const currentName = activeProduct ? activeProduct.produk : "";
                 const stillExists = productDatabase.find(p => p.produk === currentName);
                 activeProduct = stillExists || productDatabase[0];
@@ -735,36 +690,110 @@
                 updateGasUiIndicators();
 
                 if (showNotification) {
-                    showToast(`Berhasil sinkronisasi ${productDatabase.length} produk dari Google Sheets!`, "success");
+                    showToast(`Sinkronisasi ${productDatabase.length} produk berhasil!`, "success");
                 }
             } catch (err) {
                 console.error("Gagal sinkronisasi GAS:", err);
                 if (showNotification) {
-                    showToast("Gagal terhubung ke Google Apps Script. Menggunakan cache lokal.", "error");
+                    showToast("Gagal terhubung ke Google Apps Script.", "error");
                 }
             } finally {
                 if (syncIcon) syncIcon.classList.remove("fa-spin");
             }
         }
 
-        // =====================================================================
-        // KIRIM LOG VERIFIKASI KE GOOGLE APPS SCRIPT (POST)
-        // =====================================================================
-        async function sendLogToGoogleAppsScript(record) {
-            if (!gasWebAppUrl || !gasAutoLog) return;
+        async function syncHistoryFromSheets(showNotification = true) {
+            if (!gasWebAppUrl) {
+                if (showNotification) showToast("URL Google Apps Script belum diatur!", "error");
+                return;
+            }
+
+            const icon = document.getElementById("syncHistoryIcon");
+            if (icon) icon.classList.add("fa-spin");
 
             try {
-                // Gunakan text/plain agar terhindar dari CORS preflight OPTIONS pada Google Apps Script
+                await flushPendingLogsToSheets();
+
+                const fetchUrl = gasWebAppUrl + (gasWebAppUrl.includes("?") ? "&" : "?") + "type=history&t=" + Date.now();
+                const response = await fetch(fetchUrl, { method: "GET" });
+                if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
+
+                const result = await response.json();
+                if (result.status !== "success" || !Array.isArray(result.data)) {
+                    throw new Error(result.message || "Gagal memuat riwayat dari Sheets");
+                }
+
+                const pendingItems = verificationHistory.filter(h => !h.synced);
+                verificationHistory = [...pendingItems, ...result.data].slice(0, 200);
+
+                localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(verificationHistory));
+                updateHistoryBadge();
+                renderHistoryList();
+
+                if (showNotification) {
+                    showToast(`Riwayat tersinkronisasi (${result.data.length} baris di Sheets)`, "success");
+                }
+            } catch (err) {
+                console.error("Gagal tarik riwayat Sheets:", err);
+                if (showNotification) {
+                    showToast("Gagal menarik riwayat dari Google Sheets", "error");
+                }
+            } finally {
+                if (icon) icon.classList.remove("fa-spin");
+            }
+        }
+
+        // Kirim payload POST ke Google Apps Script (save_log / clear_log)
+        async function postToGoogleAppsScript(payloadObj) {
+            if (!gasWebAppUrl) return false;
+
+            try {
                 await fetch(gasWebAppUrl, {
                     method: "POST",
+                    mode: "no-cors",
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify({
-                        action: "save_log",
-                        record: record
-                    })
+                    body: JSON.stringify(payloadObj)
                 });
+                return true;
             } catch (err) {
-                console.warn("Log tersimpan di HP, namun gagal dikirim ke Google Sheets:", err);
+                console.warn("Gagal POST ke GAS:", err);
+                return false;
+            }
+        }
+
+        async function sendLogToGoogleAppsScript(record) {
+            if (!gasWebAppUrl || !gasAutoLog) return false;
+            return await postToGoogleAppsScript({
+                action: "save_log",
+                record: {
+                    waktu: record.waktu,
+                    produk: record.produk,
+                    qr1: record.qr1,
+                    qr2: record.qr2,
+                    barcode: record.barcode,
+                    status: record.status
+                }
+            });
+        }
+
+        async function flushPendingLogsToSheets() {
+            if (!gasWebAppUrl || !gasAutoLog) return;
+            let changed = false;
+
+            for (let i = 0; i < verificationHistory.length; i++) {
+                const item = verificationHistory[i];
+                if (!item.synced) {
+                    const ok = await sendLogToGoogleAppsScript(item);
+                    if (ok) {
+                        item.synced = true;
+                        changed = true;
+                    }
+                }
+            }
+
+            if (changed) {
+                localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(verificationHistory));
+                renderHistoryList();
             }
         }
 
@@ -773,11 +802,7 @@
                 const savedDb = localStorage.getItem(STORAGE_KEY_DB);
                 if (savedDb) {
                     const parsed = JSON.parse(savedDb);
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                        productDatabase = parsed;
-                    } else {
-                        productDatabase = [...DEFAULT_PRODUCTS];
-                    }
+                    productDatabase = (Array.isArray(parsed) && parsed.length > 0) ? parsed : [...DEFAULT_PRODUCTS];
                 } else {
                     productDatabase = [...DEFAULT_PRODUCTS];
                     localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(productDatabase));
@@ -802,9 +827,6 @@
             updateHistoryBadge();
         }
 
-        // =====================================================================
-        // RENDER TABEL UTAMA & LOGIKA PENCOCOKAN
-        // =====================================================================
         function normalizeCode(val) {
             if (val === null || val === undefined) return "";
             return String(val).trim();
@@ -925,9 +947,6 @@
             }
         }
 
-        // =====================================================================
-        // PENCARIAN & PEMILIHAN PRODUK
-        // =====================================================================
         function showQuickDropdown() {
             const val = document.getElementById("quickSearchInput").value;
             filterQuickDropdown(val);
@@ -1022,9 +1041,6 @@
             }).join("");
         }
 
-        // =====================================================================
-        // LOGIKA PENERIMAAN HASIL SCAN
-        // =====================================================================
         function processScannedCode(rawCode, targetMode = "AUTO") {
             const code = normalizeCode(rawCode);
             if (!code || !activeProduct) return;
@@ -1037,13 +1053,10 @@
             let assignedField = targetMode;
 
             if (targetMode === "AUTO") {
-                if (upperCode === mQr1) {
-                    assignedField = "qr1";
-                } else if (upperCode === mQr2) {
-                    assignedField = "qr2";
-                } else if (upperCode === mBc) {
-                    assignedField = "barcode";
-                } else {
+                if (upperCode === mQr1) assignedField = "qr1";
+                else if (upperCode === mQr2) assignedField = "qr2";
+                else if (upperCode === mBc) assignedField = "barcode";
+                else {
                     if (!checkState.qr1) assignedField = "qr1";
                     else if (!checkState.qr2) assignedField = "qr2";
                     else if (!checkState.barcode) assignedField = "barcode";
@@ -1096,9 +1109,6 @@
             input.focus();
         }
 
-        // =====================================================================
-        // PEMINDAI KAMERA HP (HTML5-QRCODE)
-        // =====================================================================
         async function startScanner(target = "AUTO") {
             currentScanTarget = target;
             const modal = document.getElementById("scannerModal");
@@ -1222,9 +1232,6 @@
             updateOne("camBadgeBarcode", "BARCODE", activeProduct.barcode, checkState.barcode);
         }
 
-        // =====================================================================
-        // EFEK SUARA BEEP & GETARAN HP
-        // =====================================================================
         function playFeedbackSound(isSuccess) {
             if (navigator.vibrate) {
                 if (isSuccess) navigator.vibrate(100);
@@ -1256,9 +1263,6 @@
             } catch (e) {}
         }
 
-        // =====================================================================
-        // MANAJEMEN DATABASE EXCEL LOKAL (.XLSX / .CSV)
-        // =====================================================================
         function openDatabaseModal() {
             document.getElementById("databaseModal").classList.remove("hidden");
             renderDatabasePreviewTable();
@@ -1339,7 +1343,7 @@
                     renderDatabasePreviewTable();
                     showToast(`Berhasil mengimpor ${productDatabase.length} produk dari Excel!`, "success");
                 } catch (err) {
-                    showToast("Gagal membaca file Excel. Pastikan format valid.", "error");
+                    showToast("Gagal membaca file Excel.", "error");
                 } finally {
                     event.target.value = "";
                 }
@@ -1373,10 +1377,7 @@
             showToast("Database contoh bawaan dimuat ulang", "info");
         }
 
-        // =====================================================================
-        // RIWAYAT VERIFIKASI & EXPORT LAPORAN EXCEL
-        // =====================================================================
-        function saveVerificationRecord(statusLabel) {
+        async function saveVerificationRecord(statusLabel) {
             const now = new Date();
             const timestamp = now.toLocaleString("id-ID", {
                 day: "2-digit", month: "2-digit", year: "numeric",
@@ -1389,11 +1390,11 @@
                 qr1: checkState.qr1,
                 qr2: checkState.qr2,
                 barcode: checkState.barcode,
-                status: statusLabel
+                status: statusLabel,
+                synced: false
             };
 
             verificationHistory.unshift(newRecord);
-
             if (verificationHistory.length > 200) {
                 verificationHistory.pop();
             }
@@ -1401,8 +1402,14 @@
             localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(verificationHistory));
             updateHistoryBadge();
 
-            // Kirim otomatis ke Google Sheets jika GAS terhubung
-            sendLogToGoogleAppsScript(newRecord);
+            if (gasWebAppUrl && gasAutoLog) {
+                const sent = await sendLogToGoogleAppsScript(newRecord);
+                if (sent) {
+                    newRecord.synced = true;
+                    localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(verificationHistory));
+                    showToast("Riwayat dikirim ke Google Sheets (Log_Verifikasi)", "success");
+                }
+            }
         }
 
         function updateHistoryBadge() {
@@ -1411,7 +1418,11 @@
 
         function openHistoryModal() {
             document.getElementById("historyModal").classList.remove("hidden");
+            updateGasUiIndicators();
             renderHistoryList();
+            if (gasWebAppUrl) {
+                syncHistoryFromSheets(false);
+            }
         }
 
         function closeHistoryModal() {
@@ -1429,18 +1440,29 @@
                 return;
             }
 
-            container.innerHTML = verificationHistory.map(rec => `
-                <div class="p-3 rounded-xl border border-gray-200 bg-gray-50 flex items-center justify-between gap-2 text-xs">
-                    <div class="min-w-0">
-                        <div class="font-extrabold text-gray-900 text-sm">${escapeHtml(rec.produk)}</div>
-                        <div class="text-gray-500 text-[11px] mb-1">${escapeHtml(rec.waktu)}</div>
-                        <div class="text-gray-700 truncate">QR1: ${escapeHtml(rec.qr1)} | BC: ${escapeHtml(rec.barcode)}</div>
+            container.innerHTML = verificationHistory.map(rec => {
+                const syncBadge = gasWebAppUrl
+                    ? (rec.synced
+                        ? `<span class="text-[10px] font-bold text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded"><i class="fa-solid fa-check"></i> Sheets</span>`
+                        : `<span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded"><i class="fa-solid fa-clock"></i> Terkirim</span>`)
+                    : "";
+
+                return `
+                    <div class="p-3 rounded-xl border border-gray-200 bg-gray-50 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <div class="font-extrabold text-gray-900 text-sm flex items-center gap-1.5 flex-wrap">
+                                <span>${escapeHtml(rec.produk)}</span>
+                                ${syncBadge}
+                            </div>
+                            <div class="text-gray-500 text-[11px] mb-1">${escapeHtml(rec.waktu)}</div>
+                            <div class="text-gray-700 truncate">QR1: ${escapeHtml(rec.qr1)} | BC: ${escapeHtml(rec.barcode)}</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg font-extrabold text-white bg-[#00B050] shrink-0">
+                            ${escapeHtml(rec.status)}
+                        </span>
                     </div>
-                    <span class="px-2.5 py-1 rounded-lg font-extrabold text-white bg-[#00B050] shrink-0">
-                        ${escapeHtml(rec.status)}
-                    </span>
-                </div>
-            `).join("");
+                `;
+            }).join("");
         }
 
         function exportHistoryToExcel() {
@@ -1471,17 +1493,20 @@
             showToast("Laporan Excel berhasil diunduh!", "success");
         }
 
-        function clearHistory() {
+        async function clearHistory() {
             verificationHistory = [];
             localStorage.removeItem(STORAGE_KEY_HISTORY);
             updateHistoryBadge();
             renderHistoryList();
-            showToast("Riwayat verifikasi telah dibersihkan", "info");
+
+            if (gasWebAppUrl) {
+                await postToGoogleAppsScript({ action: "clear_log" });
+                showToast("Riwayat lokal & Google Sheets dibersihkan", "info");
+            } else {
+                showToast("Riwayat lokal telah dibersihkan", "info");
+            }
         }
 
-        // =====================================================================
-        // UTILITAS: TOAST NOTIFICATION & ESCAPE HTML
-        // =====================================================================
         let toastTimeout = null;
         function showToast(message, type = "info") {
             const toast = document.getElementById("toastNotification");
