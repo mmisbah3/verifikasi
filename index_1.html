@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VERIFIKASI BARCODE - Mobile QA Scanner</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts: Times New Roman fallback & Inter untuk UI pendukung -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Libre+Baskerville:wght@700&display=swap" rel="stylesheet">
+
+    <!-- SheetJS (XLSX) untuk Import & Export Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <!-- HTML5-QRCode untuk Scan Barcode & QR via Kamera HP -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #111827;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .title-serif {
+            font-family: 'Times New Roman', 'Libre Baskerville', Georgia, serif;
+            letter-spacing: 0.03em;
+        }
+
+        .qa-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            background-color: #ffffff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .qa-table td, .qa-table th {
+            border: 1.8px solid #000000;
+            padding: 8px 6px;
+            vertical-align: middle;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .bg-label-green {
+            background-color: #92D050;
+            color: #000000;
+            font-weight: 700;
+        }
+
+        .bg-product-gold {
+            background-color: #FFC000;
+            color: #000000;
+            font-weight: 800;
+        }
+
+        .bg-match-green {
+            background-color: #00B050 !important;
+            color: #FFFFFF !important;
+            font-weight: 600;
+        }
+
+        .bg-mismatch-red {
+            background-color: #FF0000 !important;
+            color: #FFFFFF !important;
+            font-weight: 600;
+        }
+
+        .bg-pending-cell {
+            background-color: #F9FAFB;
+            color: #4B5563;
+        }
+
+        @keyframes pulseFlash {
+            0% { transform: scale(0.98); opacity: 0.8; }
+            50% { transform: scale(1.01); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .flash-update {
+            animation: pulseFlash 0.25s ease-out;
+        }
+
+        #qr-reader {
+            width: 100% !important;
+            border: none !important;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        #qr-reader video {
+            object-fit: cover !important;
+            border-radius: 12px;
+        }
+        #qr-reader__dashboard_section_csr span,
+        #qr-reader__dashboard_section_swaplink {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between pb-8">
+
+    <!-- Container Utama Responsif -->
+    <main class="w-full max-w-2xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6">
+        
+        <!-- Bar Navigasi Atas Ringkas -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 bg-white px-3 py-2 rounded-xl shadow-sm border border-gray-200">
+            <div class="flex items-center gap-2 text-xs sm:text-sm">
+                <span id="cloudStatusDot" class="inline-flex items-center justify-center w-2.5 h-2.5 rounded-full bg-amber-500" title="Status Koneksi Google Apps Script"></span>
+                <span class="font-semibold text-gray-700">DB:</span>
+                <span id="dbCountBadge" class="bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded-md">0 Produk</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button onclick="openDatabaseModal()" class="text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold px-3 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-excel"></i>
+                    <span>Database</span>
+                </button>
+                <button onclick="openHistoryModal()" class="text-xs sm:text-sm bg-slate-700 hover:bg-slate-800 active:bg-slate-900 text-white font-semibold px-3 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5 relative">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span>Riwayat & Script</span>
+                    <span id="historyCountBadge" class="bg-amber-400 text-black text-[10px] font-extrabold px-1.5 py-0.2 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- AREA KERTAS / LEMBAR KERJA VERIFIKASI -->
+        <section class="bg-white p-3 sm:p-5 rounded-2xl shadow-md border border-gray-200">
+            
+            <!-- 1. Judul Besar di Atas -->
+            <h1 class="title-serif text-center text-2xl sm:text-4xl font-bold text-black tracking-wide uppercase mb-1 select-none">
+                VERIFIKASI BARCODE
+            </h1>
+
+            <!-- Sub-Header MASTER (Kiri) dan CEK (Kanan) -->
+            <div class="grid grid-cols-12 text-center font-serif text-xs sm:text-base font-bold text-black mb-0.5 select-none">
+                <div class="col-span-3 sm:col-span-2"></div>
+                <div class="col-span-4 sm:col-span-5 tracking-wider">MASTER</div>
+                <div class="col-span-5 sm:col-span-5 tracking-wider">CEK</div>
+            </div>
+
+            <!-- 2. Struktur Tabel Utama -->
+            <table class="qa-table text-xs sm:text-base">
+                <colgroup>
+                    <col class="w-[24%] sm:w-[18%]">
+                    <col class="w-[38%] sm:w-[41%]">
+                    <col class="w-[38%] sm:w-[41%]">
+                </colgroup>
+                <tbody>
+                    <!-- BARIS 1: HEADER PRODUK -->
+                    <tr>
+                        <td class="bg-label-green text-left pl-2 sm:pl-3 text-xs sm:text-base tracking-tight">
+                            PRODUK
+                        </td>
+                        <td colspan="2" onclick="openProductPicker()" class="bg-product-gold text-center cursor-pointer hover:brightness-95 active:brightness-90 transition relative group py-2.5 px-2" title="Ketuk untuk memilih atau mencari nama produk">
+                            <div class="flex items-center justify-center gap-2">
+                                <span id="activeProductName" class="text-sm sm:text-lg font-extrabold tracking-tight">CKH 2x400</span>
+                                <span class="inline-flex items-center justify-center bg-black/15 group-hover:bg-black/25 text-black rounded-md px-1.5 py-0.5 text-[10px] sm:text-xs font-bold">
+                                    <i class="fa-solid fa-magnifying-glass mr-1"></i> Ganti
+                                </span>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- BARIS 2: QR 1 -->
+                    <tr>
+                        <td class="bg-label-green text-left pl-2 sm:pl-3">
+                            QR 1
+                        </td>
+                        <td id="masterQr1" class="bg-white text-center text-black font-medium text-[11px] sm:text-sm leading-snug">
+                            CHIL KID PHP 2X400G IDN
+                        </td>
+                        <td id="cellCekQr1" class="bg-pending-cell text-center p-1.5 transition-colors duration-200">
+                        </td>
+                    </tr>
+
+                    <!-- BARIS 3: QR 2 -->
+                    <tr>
+                        <td class="bg-label-green text-left pl-2 sm:pl-3">
+                            QR 2
+                        </td>
+                        <td id="masterQr2" class="bg-white text-center text-black font-medium text-[11px] sm:text-sm leading-snug break-all">
+                            (90)MD272876011000015
+                        </td>
+                        <td id="cellCekQr2" class="bg-pending-cell text-center p-1.5 transition-colors duration-200">
+                        </td>
+                    </tr>
+
+                    <!-- BARIS 4: BARCODE -->
+                    <tr>
+                        <td class="bg-label-green text-left pl-2 sm:pl-3">
+                            BARCODE
+                        </td>
+                        <td id="masterBarcode" class="bg-white text-center text-black font-medium text-[11px] sm:text-sm leading-snug break-all">
+                            8992802071024
+                        </td>
+                        <td id="cellCekBarcode" class="bg-pending-cell text-center p-1.5 transition-colors duration-200">
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- 3. Catatan Bawah & Badge Status Keseluruhan -->
+            <div class="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <p class="title-serif font-bold text-xs sm:text-sm text-black tracking-wide">
+                    *NOTE : CARI NAMA PRODUK
+                </p>
+
+                <div id="overallStatusBadge" class="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-lg text-xs sm:text-sm font-bold bg-gray-100 text-gray-600 border border-gray-300">
+                    <i class="fa-regular fa-hourglass-half"></i>
+                    <span>MENUNGGU SCAN (0/3)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- PANEL KONTROL CEPAT DI HP -->
+        <section class="mt-4 space-y-3">
+            
+            <!-- Kotak Pencarian / Pemilihan Produk Langsung di Layar Utama -->
+            <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-200">
+                <label for="quickSearchInput" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
+                    <i class="fa-solid fa-box-open text-amber-500 mr-1"></i> Cari & Pilih Nama Produk (Database)
+                </label>
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="quickSearchInput" 
+                        placeholder="Ketik nama produk (misal: CKH, BMT, Chil Kid)..." 
+                        autocomplete="off"
+                        onfocus="showQuickDropdown()"
+                        oninput="filterQuickDropdown(this.value)"
+                        class="w-full pl-9 pr-20 py-2.5 text-sm font-semibold bg-amber-50/60 border-2 border-amber-400 focus:border-amber-500 focus:bg-white rounded-xl outline-none transition"
+                    >
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-amber-600"></i>
+                    <button onclick="openProductPicker()" class="absolute right-1.5 top-1/2 -translate-y-1/2 bg-amber-400 hover:bg-amber-500 text-black text-xs font-bold px-2.5 py-1.5 rounded-lg transition">
+                        Daftar <i class="fa-solid fa-chevron-down ml-0.5"></i>
+                    </button>
+
+                    <div id="quickDropdownList" class="hidden absolute left-0 right-0 mt-1.5 max-h-60 overflow-y-auto bg-white border-2 border-gray-300 rounded-xl shadow-xl z-30 divide-y divide-gray-100">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Utama: Auto Scan Kamera & Reset -->
+            <div class="grid grid-cols-12 gap-2.5">
+                <button onclick="startScanner('AUTO')" class="col-span-8 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold py-3.5 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm sm:text-base">
+                    <i class="fa-solid fa-camera text-lg"></i>
+                    <span>SCAN KAMERA (AUTO)</span>
+                </button>
+                <button onclick="resetAllChecks()" class="col-span-4 bg-white hover:bg-red-50 active:bg-red-100 text-red-600 border-2 border-red-200 font-bold py-3.5 px-3 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 text-sm">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Reset Cek</span>
+                </button>
+            </div>
+
+            <!-- Input Manual / Bluetooth Barcode Gun -->
+            <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-200">
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="manualBarcodeInput" class="text-xs font-bold uppercase tracking-wider text-gray-600">
+                        <i class="fa-solid fa-keyboard text-blue-600 mr-1"></i> Input Manual / Scanner Bluetooth
+                    </label>
+                    <span class="text-[11px] text-gray-400">Otomatis mencocokkan QR 1 / QR 2 / Barcode</span>
+                </div>
+                <form onsubmit="handleManualSubmit(event)" class="flex gap-2">
+                    <input 
+                        type="text" 
+                        id="manualBarcodeInput" 
+                        placeholder="Scan dengan alat / ketik kode lalu Enter..." 
+                        class="flex-1 px-3 py-2 text-sm border border-gray-300 focus:border-blue-500 rounded-xl outline-none"
+                    >
+                    <button type="submit" class="bg-gray-800 hover:bg-black text-white font-bold px-4 py-2 rounded-xl text-sm transition">
+                        Cek
+                    </button>
+                </form>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: PILIH PRODUK                                                 -->
+    <!-- ===================================================================== -->
+    <div id="productPickerModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[88vh] flex flex-col overflow-hidden">
+            <div class="px-4 py-3.5 bg-[#FFC000] flex items-center justify-between border-b-2 border-black">
+                <h2 class="font-extrabold text-black text-base sm:text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-list-check"></i> PILIH NAMA PRODUK
+                </h2>
+                <button onclick="closeProductPicker()" class="w-8 h-8 rounded-full bg-black/15 hover:bg-black/25 text-black flex items-center justify-center font-bold">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-3 border-b border-gray-200 bg-gray-50">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="modalProductSearch" 
+                        placeholder="Cari nama produk atau kode..." 
+                        oninput="renderModalProductList(this.value)"
+                        class="w-full pl-9 pr-4 py-2.5 text-sm font-semibold border border-gray-300 focus:border-amber-500 rounded-xl outline-none bg-white"
+                    >
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                </div>
+            </div>
+
+            <div id="modalProductList" class="flex-1 overflow-y-auto divide-y divide-gray-200 p-2">
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: PEMINDAI KAMERA HP (HTML5-QRCODE)                            -->
+    <!-- ===================================================================== -->
+    <div id="scannerModal" class="fixed inset-0 bg-black/85 z-50 hidden flex flex-col items-center justify-center p-3 sm:p-5">
+        <div class="bg-white w-full max-w-md rounded-2xl overflow-hidden shadow-2xl">
+            <div class="px-4 py-3 bg-gray-900 text-white flex items-center justify-between">
+                <div>
+                    <span class="text-[11px] uppercase tracking-wider text-amber-400 font-bold block">Kamera Scanner Aktif</span>
+                    <h3 id="scannerTargetLabel" class="font-bold text-sm sm:text-base">Mode: Auto Deteksi (QR 1 / QR 2 / Barcode)</h3>
+                </div>
+                <button onclick="stopScanner()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-3 bg-black relative">
+                <div id="qr-reader" class="w-full min-h-[260px] bg-gray-900 rounded-xl overflow-hidden"></div>
+                <p id="scannerStatusHint" class="text-center text-xs text-gray-300 mt-2">
+                    Arahkan kamera ke QR Code atau Barcode kemasan produk
+                </p>
+            </div>
+
+            <div class="p-3 bg-gray-50 border-t border-gray-200">
+                <div class="grid grid-cols-3 gap-1.5 text-center text-[11px] font-bold mb-2.5">
+                    <div id="camBadgeQr1" class="py-1.5 px-1 rounded-lg border bg-white text-gray-500">QR 1: Belum</div>
+                    <div id="camBadgeQr2" class="py-1.5 px-1 rounded-lg border bg-white text-gray-500">QR 2: Belum</div>
+                    <div id="camBadgeBarcode" class="py-1.5 px-1 rounded-lg border bg-white text-gray-500">BARCODE: Belum</div>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="toggleTorch()" id="torchBtn" class="hidden flex-1 py-2.5 px-3 rounded-xl bg-amber-100 text-amber-900 font-bold text-xs border border-amber-300">
+                        <i class="fa-solid fa-bolt mr-1"></i> Senter
+                    </button>
+                    <button onclick="stopScanner()" class="flex-1 py-2.5 px-3 rounded-xl bg-gray-800 text-white font-bold text-xs">
+                        Selesai / Tutup Kamera
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: MANAJEMEN DATABASE EXCEL (.XLSX / .CSV)                      -->
+    <!-- ===================================================================== -->
+    <div id="databaseModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-xl rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-4 py-3.5 bg-emerald-700 text-white flex items-center justify-between">
+                <h2 class="font-bold text-base sm:text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-file-excel"></i> Kelola Database Excel
+                </h2>
+                <button onclick="closeDatabaseModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-4 text-sm">
+                <div class="border-2 border-dashed border-emerald-400 bg-emerald-50/60 rounded-xl p-4 text-center">
+                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-emerald-600 mb-2"></i>
+                    <p class="font-bold text-gray-800 mb-1">Unggah File Database Excel (.xlsx, .xls, .csv)</p>
+                    <p class="text-xs text-gray-600 mb-3">
+                        Pastikan memiliki kolom: <b>PRODUK</b>, <b>QR 1</b>, <b>QR 2</b>, dan <b>BARCODE</b>.
+                    </p>
+                    <label class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl cursor-pointer shadow-sm transition">
+                        <i class="fa-solid fa-folder-open"></i>
+                        <span>Pilih File Excel dari HP</span>
+                        <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" onchange="handleExcelUpload(event)" class="hidden">
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button onclick="downloadTemplateExcel()" class="flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold py-2.5 px-3 rounded-xl text-xs transition">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Download Template Excel (.xlsx)</span>
+                    </button>
+                    <button onclick="resetToDefaultDatabase()" class="flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 font-bold py-2.5 px-3 rounded-xl text-xs transition">
+                        <i class="fa-solid fa-database"></i>
+                        <span>Muat Ulang Data Contoh Bawaan</span>
+                    </button>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-bold text-gray-700 text-xs uppercase tracking-wider">Isi Database Tersimpan (<span id="modalDbCount">0</span> Item)</h3>
+                        <span class="text-[11px] text-emerald-600 font-semibold"><i class="fa-solid fa-check-circle"></i> Tersimpan otomatis di HP</span>
+                    </div>
+                    <div class="border border-gray-200 rounded-xl overflow-x-auto max-h-52">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead class="bg-gray-100 text-gray-700 sticky top-0">
+                                <tr>
+                                    <th class="p-2 border-b">PRODUK</th>
+                                    <th class="p-2 border-b">QR 1</th>
+                                    <th class="p-2 border-b">QR 2</th>
+                                    <th class="p-2 border-b">BARCODE</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dbPreviewTableBody" class="divide-y divide-gray-100">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: PENGATURAN GOOGLE APPS SCRIPT & RIWAYAT VERIFIKASI           -->
+    <!-- ===================================================================== -->
+    <div id="historyModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-4 py-3.5 bg-slate-800 text-white flex items-center justify-between">
+                <h2 class="font-bold text-base sm:text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-clipboard-check"></i> Riwayat & Google Apps Script
+                </h2>
+                <button onclick="closeHistoryModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-4 flex-1 overflow-y-auto space-y-4">
+                <!-- Konfigurasi URL Google Apps Script -->
+                <div class="bg-blue-50/80 border border-blue-200 rounded-xl p-3.5 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label for="gasUrlInput" class="text-xs font-extrabold uppercase tracking-wider text-blue-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-link"></i> URL Web App Google Apps Script
+                        </label>
+                        <span id="gasConfigStatusBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900">
+                            Belum diatur
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-blue-800 leading-relaxed">
+                        Setiap hasil scan (<b>OK / SESUAI</b> maupun <b>NG / TIDAK SESUAI</b>) akan langsung dikirim otomatis ke sheet <b>riwayat</b> dengan kolom: <code>waktu | produk | qr1_cek | qr2_cek | barcode_cek | status</code>.
+                    </p>
+                    <div class="flex gap-2">
+                        <input 
+                            type="url" 
+                            id="gasUrlInput" 
+                            placeholder="https://script.google.com/macros/s/...../exec" 
+                            class="flex-1 px-3 py-2 text-xs font-mono bg-white border border-blue-300 focus:border-blue-600 rounded-lg outline-none"
+                        >
+                        <button onclick="saveGasUrl()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3.5 py-2 rounded-lg shrink-0 transition">
+                            Simpan URL
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi Riwayat -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <button onclick="exportHistoryToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-export"></i> Export Excel (.xlsx)
+                    </button>
+                    <button onclick="clearHistory()" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold text-xs px-3 py-2 rounded-xl">
+                        <i class="fa-solid fa-trash-can mr-1"></i> Hapus Riwayat Lokal
+                    </button>
+                </div>
+
+                <!-- Daftar Riwayat -->
+                <div id="historyListContainer" class="space-y-2">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFIKASI RINGKAS -->
+    <div id="toastNotification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl shadow-lg text-white text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-300">
+        <i id="toastIcon" class="fa-solid fa-circle-check"></i>
+        <span id="toastMessage">Pesan notifikasi</span>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LOGIKA JAVASCRIPT APLIKASI                                            -->
+    <!-- ===================================================================== -->
+    <script>
+        // =====================================================================
+        // KONFIGURASI GOOGLE APPS SCRIPT
+        // Tempel URL Web App Anda di sini jika ingin permanen di dalam file HTML,
+        // atau isi melalui menu "Riwayat & Script" di aplikasi.
+        // =====================================================================
+        const DEFAULT_GAS_WEBAPP_URL = "";
+
+        // 1. DATA DEFAULT BAWAAN
+        const DEFAULT_PRODUCTS = [
+            {
+                produk: "CKH 2x400",
+                qr1: "CHIL KID PHP 2X400G IDN",
+                qr2: "(90)MD272876011000015",
+                barcode: "8992802071024"
+            },
+            {
+                produk: "CKH 2x800",
+                qr1: "CHIL KID PHP 2X800G IDN",
+                qr2: "(90)MD272876012000022",
+                barcode: "8992802071031"
+            },
+            {
+                produk: "BMT 400G",
+                qr1: "MORINAGA BMT 400G IDN",
+                qr2: "(90)MD272876013000039",
+                barcode: "8992802011013"
+            },
+            {
+                produk: "CHIL MIL 400G",
+                qr1: "MORINAGA CHIL MIL 400G IDN",
+                qr2: "(90)MD272876014000046",
+                barcode: "8992802021012"
+            },
+            {
+                produk: "CHIL SCHOOL 800G",
+                qr1: "CHIL SCHOOL VANILLA 800G IDN",
+                qr2: "(90)MD272876015000053",
+                barcode: "8992802031059"
+            }
+        ];
+
+        // Kunci Penyimpanan LocalStorage
+        const STORAGE_KEY_DB = "qa_barcode_database_v1";
+        const STORAGE_KEY_ACTIVE = "qa_barcode_active_product_v1";
+        const STORAGE_KEY_HISTORY = "qa_barcode_history_v1";
+        const STORAGE_KEY_GAS_URL = "qa_barcode_gas_webapp_url_v1";
+
+        // State Aplikasi
+        let productDatabase = [];
+        let activeProduct = null;
+        let checkState = {
+            qr1: "",
+            qr2: "",
+            barcode: ""
+        };
+        let verificationHistory = [];
+        let lastSavedSignature = ""; // Mencegah penyimpanan ganda untuk kombinasi hasil scan yang sama
+
+        // State Scanner Kamera
+        let html5QrCode = null;
+        let currentScanTarget = "AUTO";
+        let isScannerRunning = false;
+        let lastScannedCode = "";
+        let lastScanTimestamp = 0;
+        let torchOn = false;
+
+        // =====================================================================
+        // INISIALISASI SAAT HALAMAN DIMUAT
+        // =====================================================================
+        window.addEventListener("DOMContentLoaded", () => {
+            loadDatabaseFromStorage();
+            loadHistoryFromStorage();
+            updateGasStatusIndicator();
+            renderMainTable();
+            updateDatabaseBadges();
+
+            document.addEventListener("click", (e) => {
+                const searchInput = document.getElementById("quickSearchInput");
+                const dropdown = document.getElementById("quickDropdownList");
+                if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
+                    dropdown.classList.add("hidden");
+                }
+            });
+        });
+
+        function getGasUrl() {
+            const saved = localStorage.getItem(STORAGE_KEY_GAS_URL);
+            return (saved && saved.trim() !== "") ? saved.trim() : DEFAULT_GAS_WEBAPP_URL.trim();
+        }
+
+        function saveGasUrl() {
+            const inputVal = document.getElementById("gasUrlInput").value.trim();
+            localStorage.setItem(STORAGE_KEY_GAS_URL, inputVal);
+            updateGasStatusIndicator();
+            if (inputVal) {
+                showToast("URL Google Apps Script tersimpan!", "success");
+            } else {
+                showToast("URL Google Apps Script dikosongkan", "info");
+            }
+        }
+
+        function updateGasStatusIndicator() {
+            const url = getGasUrl();
+            const dot = document.getElementById("cloudStatusDot");
+            const badge = document.getElementById("gasConfigStatusBadge");
+            const input = document.getElementById("gasUrlInput");
+
+            if (input) input.value = url;
+
+            if (url && url.startsWith("https://script.google.com/")) {
+                dot.className = "inline-flex items-center justify-center w-2.5 h-2.5 rounded-full bg-emerald-500";
+                dot.title = "Terhubung ke Google Apps Script";
+                if (badge) {
+                    badge.className = "text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white";
+                    badge.textContent = "Terhubung";
+                }
+            } else {
+                dot.className = "inline-flex items-center justify-center w-2.5 h-2.5 rounded-full bg-amber-500";
+                dot.title = "URL Google Apps Script belum diatur";
+                if (badge) {
+                    badge.className = "text-[11px] font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900";
+                    badge.textContent = "Belum diatur";
+                }
+            }
+        }
+
+        function loadDatabaseFromStorage() {
+            try {
+                const savedDb = localStorage.getItem(STORAGE_KEY_DB);
+                if (savedDb) {
+                    const parsed = JSON.parse(savedDb);
+                    productDatabase = (Array.isArray(parsed) && parsed.length > 0) ? parsed : [...DEFAULT_PRODUCTS];
+                } else {
+                    productDatabase = [...DEFAULT_PRODUCTS];
+                    localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(productDatabase));
+                }
+
+                const savedActiveName = localStorage.getItem(STORAGE_KEY_ACTIVE);
+                const found = productDatabase.find(p => p.produk === savedActiveName);
+                activeProduct = found || productDatabase[0];
+            } catch (err) {
+                productDatabase = [...DEFAULT_PRODUCTS];
+                activeProduct = productDatabase[0];
+            }
+        }
+
+        function loadHistoryFromStorage() {
+            try {
+                const savedHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
+                verificationHistory = savedHistory ? JSON.parse(savedHistory) : [];
+            } catch (err) {
+                verificationHistory = [];
+            }
+            updateHistoryBadge();
+        }
+
+        // =====================================================================
+        // RENDER TABEL UTAMA & LOGIKA PENCOCOKAN + AUTO SIMPAN KE APPS SCRIPT
+        // =====================================================================
+        function normalizeCode(val) {
+            if (val === null || val === undefined) return "";
+            return String(val).trim();
+        }
+
+        function selectProduct(productObj) {
+            activeProduct = productObj;
+            localStorage.setItem(STORAGE_KEY_ACTIVE, activeProduct.produk);
+            
+            checkState = { qr1: "", qr2: "", barcode: "" };
+            lastSavedSignature = "";
+
+            document.getElementById("quickSearchInput").value = "";
+            document.getElementById("quickDropdownList").classList.add("hidden");
+            
+            renderMainTable();
+            showToast(`Produk aktif: ${activeProduct.produk}`, "info");
+        }
+
+        function resetAllChecks() {
+            checkState = { qr1: "", qr2: "", barcode: "" };
+            lastSavedSignature = "";
+            renderMainTable();
+            showToast("Kolom CEK telah direset", "info");
+        }
+
+        function renderMainTable() {
+            if (!activeProduct) return;
+
+            document.getElementById("activeProductName").textContent = activeProduct.produk;
+            document.getElementById("masterQr1").textContent = activeProduct.qr1 || "-";
+            document.getElementById("masterQr2").textContent = activeProduct.qr2 || "-";
+            document.getElementById("masterBarcode").textContent = activeProduct.barcode || "-";
+
+            renderCheckCell("cellCekQr1", "qr1", activeProduct.qr1, checkState.qr1, "Scan QR 1");
+            renderCheckCell("cellCekQr2", "qr2", activeProduct.qr2, checkState.qr2, "Scan QR 2");
+            renderCheckCell("cellCekBarcode", "barcode", activeProduct.barcode, checkState.barcode, "Scan Barcode");
+
+            updateOverallStatus();
+            updateCameraProgressBadges();
+        }
+
+        function renderCheckCell(cellId, fieldKey, masterVal, scannedVal, placeholderLabel) {
+            const cell = document.getElementById(cellId);
+            const cleanMaster = normalizeCode(masterVal);
+            const cleanScanned = normalizeCode(scannedVal);
+
+            cell.classList.remove("bg-match-green", "bg-mismatch-red", "bg-pending-cell");
+
+            if (!cleanScanned) {
+                cell.classList.add("bg-pending-cell");
+                cell.innerHTML = `
+                    <button onclick="startScanner('${fieldKey}')" class="w-full py-1.5 px-2 bg-white hover:bg-blue-50 active:bg-blue-100 text-blue-700 border border-blue-300 rounded-lg text-[11px] sm:text-xs font-bold shadow-2xs transition flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-qrcode"></i>
+                        <span>${placeholderLabel}</span>
+                    </button>
+                `;
+                return;
+            }
+
+            const isMatch = cleanScanned.toUpperCase() === cleanMaster.toUpperCase();
+
+            if (isMatch) {
+                cell.classList.add("bg-match-green");
+                cell.innerHTML = `
+                    <div onclick="startScanner('${fieldKey}')" class="cursor-pointer py-0.5 px-1 select-all" title="Ketuk untuk scan ulang">
+                        <div class="text-[11px] sm:text-sm leading-snug break-all">${escapeHtml(cleanScanned)}</div>
+                    </div>
+                `;
+            } else {
+                cell.classList.add("bg-mismatch-red");
+                cell.innerHTML = `
+                    <div onclick="startScanner('${fieldKey}')" class="cursor-pointer py-0.5 px-1" title="Ketuk untuk scan ulang">
+                        <div class="text-[11px] sm:text-sm leading-snug break-all">${escapeHtml(cleanScanned)}</div>
+                        <div class="text-[9px] sm:text-[10px] uppercase tracking-wider bg-black/25 rounded px-1 mt-0.5 inline-block font-extrabold">
+                            <i class="fa-solid fa-triangle-exclamation"></i> TIDAK SESUAI
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function updateOverallStatus() {
+            const badge = document.getElementById("overallStatusBadge");
+            const m1 = normalizeCode(activeProduct.qr1).toUpperCase();
+            const m2 = normalizeCode(activeProduct.qr2).toUpperCase();
+            const m3 = normalizeCode(activeProduct.barcode).toUpperCase();
+
+            const c1 = normalizeCode(checkState.qr1).toUpperCase();
+            const c2 = normalizeCode(checkState.qr2).toUpperCase();
+            const c3 = normalizeCode(checkState.barcode).toUpperCase();
+
+            let scannedCount = 0;
+            if (c1) scannedCount++;
+            if (c2) scannedCount++;
+            if (c3) scannedCount++;
+
+            const match1 = c1 !== "" && c1 === m1;
+            const match2 = c2 !== "" && c2 === m2;
+            const match3 = c3 !== "" && c3 === m3;
+
+            const hasMismatch = (c1 && !match1) || (c2 && !match2) || (c3 && !match3);
+
+            if (match1 && match2 && match3) {
+                badge.className = "inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-[#00B050] text-white shadow-sm";
+                badge.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span>OK / SESUAI (3/3)</span>`;
+                
+                // Simpan otomatis dengan status "OK / SESUAI"
+                triggerAutoSaveRecord("OK / SESUAI");
+            } else if (hasMismatch) {
+                badge.className = "inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-[#FF0000] text-white shadow-sm";
+                badge.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> <span>NG / TIDAK SESUAI</span>`;
+
+                // Simpan otomatis dengan status "NG / TIDAK SESUAI"
+                triggerAutoSaveRecord("NG / TIDAK SESUAI");
+            } else {
+                badge.className = "inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-lg text-xs sm:text-sm font-bold bg-gray-100 text-gray-600 border border-gray-300";
+                badge.innerHTML = `<i class="fa-regular fa-hourglass-half"></i> <span>MENUNGGU SCAN (${scannedCount}/3)</span>`;
+            }
+        }
+
+        // =====================================================================
+        // PENYIMPANAN RIWAYAT LOKAL + KIRIM LANGSUNG KE GOOGLE APPS SCRIPT
+        // =====================================================================
+        function triggerAutoSaveRecord(statusLabel) {
+            const signature = `${activeProduct.produk}|${checkState.qr1}|${checkState.qr2}|${checkState.barcode}|${statusLabel}`;
+            if (signature === lastSavedSignature) {
+                return; // Sudah tersimpan untuk kombinasi hasil scan ini
+            }
+            lastSavedSignature = signature;
+
+            const now = new Date();
+            const timestamp = now.toLocaleString("id-ID", {
+                day: "2-digit", month: "2-digit", year: "numeric",
+                hour: "2-digit", minute: "2-digit", second: "2-digit"
+            });
+
+            const record = {
+                id: Date.now().toString(),
+                waktu: timestamp,
+                produk: activeProduct.produk,
+                qr1_cek: checkState.qr1 || "-",
+                qr2_cek: checkState.qr2 || "-",
+                barcode_cek: checkState.barcode || "-",
+                status: statusLabel,
+                synced: "pending" // 'pending' | 'synced' | 'failed' | 'no_url'
+            };
+
+            verificationHistory.unshift(record);
+            if (verificationHistory.length > 200) {
+                verificationHistory.pop();
+            }
+
+            persistHistory();
+            sendRecordToGoogleAppsScript(record);
+        }
+
+        async function sendRecordToGoogleAppsScript(record) {
+            const gasUrl = getGasUrl();
+            if (!gasUrl) {
+                record.synced = "no_url";
+                persistHistory();
+                return;
+            }
+
+            try {
+                // Menggunakan text/plain agar terhindar dari CORS preflight pada Google Apps Script Web App
+                await fetch(gasUrl, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: {
+                        "Content-Type": "text/plain;charset=utf-8"
+                    },
+                    body: JSON.stringify({
+                        waktu: record.waktu,
+                        produk: record.produk,
+                        qr1_cek: record.qr1_cek,
+                        qr2_cek: record.qr2_cek,
+                        barcode_cek: record.barcode_cek,
+                        status: record.status
+                    })
+                });
+
+                record.synced = "synced";
+                persistHistory();
+                showToast(`Tersimpan ke Sheet riwayat (${record.status})`, record.status.includes("OK") ? "success" : "error");
+            } catch (err) {
+                console.error("Gagal kirim ke Google Apps Script:", err);
+                record.synced = "failed";
+                persistHistory();
+                showToast("Gagal kirim ke Google Sheets (cek koneksi)", "error");
+            }
+        }
+
+        function retrySyncRecord(recordId) {
+            const rec = verificationHistory.find(r => r.id === recordId);
+            if (!rec) return;
+            rec.synced = "pending";
+            persistHistory();
+            sendRecordToGoogleAppsScript(rec);
+        }
+
+        function persistHistory() {
+            localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(verificationHistory));
+            updateHistoryBadge();
+            if (!document.getElementById("historyModal").classList.contains("hidden")) {
+                renderHistoryList();
+            }
+        }
+
+        // =====================================================================
+        // PENCARIAN & PEMILIHAN PRODUK
+        // =====================================================================
+        function showQuickDropdown() {
+            const val = document.getElementById("quickSearchInput").value;
+            filterQuickDropdown(val);
+            document.getElementById("quickDropdownList").classList.remove("hidden");
+        }
+
+        function filterQuickDropdown(keyword) {
+            const listEl = document.getElementById("quickDropdownList");
+            listEl.classList.remove("hidden");
+            const q = keyword.toLowerCase().trim();
+
+            const filtered = productDatabase.filter(item =>
+                item.produk.toLowerCase().includes(q) ||
+                item.qr1.toLowerCase().includes(q) ||
+                item.barcode.toLowerCase().includes(q)
+            );
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="p-3 text-center text-xs text-gray-500">Produk tidak ditemukan di database.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(item => {
+                const isSelected = activeProduct && activeProduct.produk === item.produk;
+                return `
+                    <button type="button" onclick='selectProductByIndex(${productDatabase.indexOf(item)})' class="w-full text-left px-3.5 py-2.5 hover:bg-amber-50 flex items-center justify-between transition ${isSelected ? 'bg-amber-100/70' : ''}">
+                        <div>
+                            <div class="font-extrabold text-sm text-gray-900">${escapeHtml(item.produk)}</div>
+                            <div class="text-[11px] text-gray-500 truncate max-w-[240px] sm:max-w-md">${escapeHtml(item.qr1)} • ${escapeHtml(item.barcode)}</div>
+                        </div>
+                        ${isSelected ? '<span class="text-xs font-bold text-amber-700 bg-amber-200 px-2 py-0.5 rounded">Aktif</span>' : '<i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>'}
+                    </button>
+                `;
+            }).join("");
+        }
+
+        function selectProductByIndex(index) {
+            if (productDatabase[index]) {
+                selectProduct(productDatabase[index]);
+            }
+        }
+
+        function openProductPicker() {
+            document.getElementById("productPickerModal").classList.remove("hidden");
+            const searchInput = document.getElementById("modalProductSearch");
+            searchInput.value = "";
+            renderModalProductList("");
+            setTimeout(() => searchInput.focus(), 100);
+        }
+
+        function closeProductPicker() {
+            document.getElementById("productPickerModal").classList.add("hidden");
+        }
+
+        function renderModalProductList(keyword) {
+            const container = document.getElementById("modalProductList");
+            const q = keyword.toLowerCase().trim();
+
+            const filtered = productDatabase.filter(item =>
+                item.produk.toLowerCase().includes(q) ||
+                item.qr1.toLowerCase().includes(q) ||
+                item.qr2.toLowerCase().includes(q) ||
+                item.barcode.toLowerCase().includes(q)
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="p-8 text-center text-gray-500 text-sm">
+                        <i class="fa-solid fa-box-open text-3xl mb-2 text-gray-300 block"></i>
+                        Tidak ada produk yang cocok dengan kata kunci "<b>${escapeHtml(keyword)}</b>".
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => {
+                const realIdx = productDatabase.indexOf(item);
+                const isSelected = activeProduct && activeProduct.produk === item.produk;
+                return `
+                    <button type="button" onclick="selectProductByIndex(${realIdx}); closeProductPicker();" class="w-full text-left p-3 rounded-xl hover:bg-amber-50 active:bg-amber-100 transition flex items-center justify-between gap-2 ${isSelected ? 'bg-amber-50 border border-amber-300' : ''}">
+                        <div class="min-w-0 flex-1">
+                            <div class="font-extrabold text-sm sm:text-base text-black flex items-center gap-2">
+                                <span>${escapeHtml(item.produk)}</span>
+                                ${isSelected ? '<span class="text-[10px] bg-[#FFC000] text-black px-2 py-0.5 rounded-full font-bold">DIPILIH</span>' : ''}
+                            </div>
+                            <div class="text-xs text-gray-600 mt-0.5 truncate"><b>QR 1:</b> ${escapeHtml(item.qr1)}</div>
+                            <div class="text-[11px] text-gray-500 truncate"><b>QR 2:</b> ${escapeHtml(item.qr2)} | <b>BC:</b> ${escapeHtml(item.barcode)}</div>
+                        </div>
+                        <i class="fa-solid fa-circle-check text-lg ${isSelected ? 'text-emerald-600' : 'text-gray-200'}"></i>
+                    </button>
+                `;
+            }).join("");
+        }
+
+        // =====================================================================
+        // LOGIKA PENERIMAAN HASIL SCAN (KAMERA MAUPUN MANUAL)
+        // =====================================================================
+        function processScannedCode(rawCode, targetMode = "AUTO") {
+            const code = normalizeCode(rawCode);
+            if (!code || !activeProduct) return;
+
+            const upperCode = code.toUpperCase();
+            const mQr1 = normalizeCode(activeProduct.qr1).toUpperCase();
+            const mQr2 = normalizeCode(activeProduct.qr2).toUpperCase();
+            const mBc = normalizeCode(activeProduct.barcode).toUpperCase();
+
+            let assignedField = targetMode;
+
+            if (targetMode === "AUTO") {
+                if (upperCode === mQr1) {
+                    assignedField = "qr1";
+                } else if (upperCode === mQr2) {
+                    assignedField = "qr2";
+                } else if (upperCode === mBc) {
+                    assignedField = "barcode";
+                } else {
+                    if (!checkState.qr1) assignedField = "qr1";
+                    else if (!checkState.qr2) assignedField = "qr2";
+                    else if (!checkState.barcode) assignedField = "barcode";
+                    else assignedField = "qr1";
+                }
+            }
+
+            checkState[assignedField] = code;
+
+            const masterTarget = normalizeCode(activeProduct[assignedField]).toUpperCase();
+            const isMatch = upperCode === masterTarget;
+
+            playFeedbackSound(isMatch);
+            renderMainTable();
+
+            const cellMap = { qr1: "cellCekQr1", qr2: "cellCekQr2", barcode: "cellCekBarcode" };
+            const targetCellEl = document.getElementById(cellMap[assignedField]);
+            if (targetCellEl) {
+                targetCellEl.classList.remove("flash-update");
+                void targetCellEl.offsetWidth;
+                targetCellEl.classList.add("flash-update");
+            }
+
+            if (isScannerRunning) {
+                if (targetMode !== "AUTO") {
+                    stopScanner();
+                } else {
+                    const allMatched =
+                        normalizeCode(checkState.qr1).toUpperCase() === mQr1 &&
+                        normalizeCode(checkState.qr2).toUpperCase() === mQr2 &&
+                        normalizeCode(checkState.barcode).toUpperCase() === mBc;
+
+                    if (allMatched) {
+                        setTimeout(() => {
+                            stopScanner();
+                        }, 450);
+                    }
+                }
+            }
+        }
+
+        function handleManualSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById("manualBarcodeInput");
+            const val = input.value.trim();
+            if (!val) return;
+            processScannedCode(val, "AUTO");
+            input.value = "";
+            input.focus();
+        }
+
+        // =====================================================================
+        // PEMINDAI KAMERA HP (HTML5-QRCODE)
+        // =====================================================================
+        async function startScanner(target = "AUTO") {
+            currentScanTarget = target;
+            const modal = document.getElementById("scannerModal");
+            const labelEl = document.getElementById("scannerTargetLabel");
+
+            const targetNames = {
+                AUTO: "Mode: Auto Deteksi (QR 1 / QR 2 / Barcode)",
+                qr1: "Target Scan: QR 1",
+                qr2: "Target Scan: QR 2",
+                barcode: "Target Scan: BARCODE"
+            };
+            labelEl.textContent = targetNames[target] || targetNames.AUTO;
+            updateCameraProgressBadges();
+
+            modal.classList.remove("hidden");
+
+            try {
+                if (!html5QrCode) {
+                    html5QrCode = new Html5Qrcode("qr-reader");
+                }
+
+                if (isScannerRunning) {
+                    await html5QrCode.stop();
+                    isScannerRunning = false;
+                }
+
+                const config = {
+                    fps: 12,
+                    qrbox: { width: 250, height: 160 },
+                    aspectRatio: 1.333334
+                };
+
+                await html5QrCode.start(
+                    { facingMode: "environment" },
+                    config,
+                    (decodedText) => {
+                        const now = Date.now();
+                        if (decodedText === lastScannedCode && now - lastScanTimestamp < 1300) {
+                            return;
+                        }
+                        lastScannedCode = decodedText;
+                        lastScanTimestamp = now;
+                        processScannedCode(decodedText, currentScanTarget);
+                    },
+                    () => {}
+                );
+
+                isScannerRunning = true;
+                checkTorchSupport();
+            } catch (err) {
+                document.getElementById("scannerStatusHint").innerHTML = `
+                    <span class="text-red-400 font-bold">Kamera tidak dapat diakses.</span><br>
+                    Pastikan izin kamera di browser HP telah diizinkan (HTTPS/Localhost).
+                `;
+            }
+        }
+
+        async function stopScanner() {
+            const modal = document.getElementById("scannerModal");
+            modal.classList.add("hidden");
+            torchOn = false;
+
+            if (html5QrCode && isScannerRunning) {
+                try {
+                    await html5QrCode.stop();
+                } catch (e) {}
+                isScannerRunning = false;
+            }
+        }
+
+        function checkTorchSupport() {
+            const torchBtn = document.getElementById("torchBtn");
+            try {
+                const capabilities = html5QrCode.getRunningTrackCameraCapabilities();
+                if (capabilities && capabilities.torchFeature && capabilities.torchFeature().isSupported()) {
+                    torchBtn.classList.remove("hidden");
+                } else {
+                    torchBtn.classList.add("hidden");
+                }
+            } catch (e) {
+                torchBtn.classList.add("hidden");
+            }
